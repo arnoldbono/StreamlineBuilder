@@ -44,10 +44,15 @@ public sealed class StreamlineServer(IGeometrySource source, int port, bool verb
             {
                 if (!TryReadRequest(stream, buffer)) break;
 
-                if (!Protocol.TryParseRequest(buffer, out var request) || request.Version != Protocol.Version)
+                if (!Protocol.TryParseRequest(buffer, out var request))
                 {
                     Protocol.WriteHeader(stream, Protocol.Status.BadRequest, request.Type, 0, 0, Bounds.Symmetric(0));
                     break; // the stream may be out of sync; drop the client
+                }
+                if (request.Version != Protocol.Version)
+                {
+                    Protocol.WriteHeader(stream, Protocol.Status.Unsupported, request.Type, 0, 0, Bounds.Symmetric(0));
+                    break;
                 }
                 var nameBytes = new byte[request.NameLength];
                 if (!TryReadRequest(stream, nameBytes)) break;
@@ -85,11 +90,11 @@ public sealed class StreamlineServer(IGeometrySource source, int port, bool verb
         switch ((Protocol.RequestType)request.Type)
         {
             case Protocol.RequestType.Bounds:
-                var bounds = Translate(source.GetBounds(request.Time), seed);
+                var bounds = Translate(source.GetBounds(request.Time, request.StepSize, request.Steps), seed);
                 Protocol.WriteHeader(stream, Protocol.Status.Ok, request.Type, 0, 0, bounds);
                 break;
             case Protocol.RequestType.Geometry:
-                var mesh = source.GetMesh(request.Time);
+                var mesh = source.GetMesh(request.Time, request.StepSize, request.Steps);
                 var positions = (float[])mesh.Positions.Clone();
                 for (var i = 0; i < positions.Length; i++) positions[i] += (float)seed[i % 3];
                 mesh = mesh with { Positions = positions, Bounds = Translate(mesh.Bounds, seed) };

@@ -18,11 +18,11 @@ public sealed record MeshData(float[] Positions, float[] Normals, uint[] Indices
     public int TriangleCount => Indices.Length / 3;
 }
 
-/// <summary>Produces the geometry for a point in time. Must be thread safe.</summary>
+/// <summary>Produces geometry for a point in time using the request's integration settings. Must be thread safe.</summary>
 public interface IGeometrySource
 {
-    MeshData GetMesh(double timeSeconds);
+    MeshData GetMesh(double timeSeconds, double integrationStepSize, int maxIntegrationSteps);
 
     /// <summary>Cheap outer dimensions used by the plugin's design mode.</summary>
-    Bounds GetBounds(double timeSeconds);
+    Bounds GetBounds(double timeSeconds, double integrationStepSize, int maxIntegrationSteps);
 }

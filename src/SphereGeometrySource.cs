@@ -26,9 +26,10 @@ public sealed class SphereGeometrySource : IGeometrySource
         return _minRadius + (_maxRadius - _minRadius) * t;
     }
 
-    public Bounds GetBounds(double timeSeconds) => Bounds.Symmetric((float)RadiusAt(timeSeconds));
+    public Bounds GetBounds(double timeSeconds, double integrationStepSize, int maxIntegrationSteps) =>
+        Bounds.Symmetric((float)RadiusAt(timeSeconds));
 
-    public MeshData GetMesh(double timeSeconds)
+    public MeshData GetMesh(double timeSeconds, double integrationStepSize, int maxIntegrationSteps)
     {
         var radius = (float)RadiusAt(timeSeconds);
         var positions = new float[_directions.Length];

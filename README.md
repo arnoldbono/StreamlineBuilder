@@ -7,7 +7,7 @@ Protocol: [docs/PROTOCOL.md](docs/PROTOCOL.md).
 Test geometry: a UV sphere centered at the registered object seed, whose radius grows linearly from 1 to 10 over 60 seconds (clamped afterwards).
 Add your own geometry by implementing `IGeometrySource` (`src/IGeometrySource.cs`).
 For actual BoonOrg vector-field integration use the separate `BoonOrg.StreamlineBuilder` project.
-This server and the plugin use protocol version 2; version 1 peers are incompatible.
+This server and the plugin use protocol version 3; versions 1 and 2 are incompatible.
 
 ## Run
 
