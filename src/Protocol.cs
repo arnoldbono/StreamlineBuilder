@@ -5,11 +5,11 @@ namespace StreamlineBuilder;
 /// <summary>Wire protocol shared with StreamlinePlugin. See docs/PROTOCOL.md.</summary>
 public static class Protocol
 {
-    public const uint Version = 1;
+    public const uint Version = 2;
     public const uint RequestMagic = 0x51524C53;  // bytes "SLRQ"
     public const uint ResponseMagic = 0x53524C53; // bytes "SLRS"
 
-    public const int RequestSize = 24;
+    public const int RequestSize = 56;
     public const int ResponseHeaderSize = 48;
 
     public enum RequestType : uint
@@ -26,7 +26,7 @@ public static class Protocol
         InternalError = 3,
     }
 
-    public readonly record struct Request(uint Version, uint Type, double Time);
+    public readonly record struct Request(uint Version, uint Type, double Time, uint NameLength, uint Flags, double[] Seed);
 
     public static bool TryParseRequest(ReadOnlySpan<byte> buffer, out Request request)
     {
@@ -34,8 +34,14 @@ public static class Protocol
         request = new Request(
             BitConverter.ToUInt32(buffer.Slice(4, 4)),
             BitConverter.ToUInt32(buffer.Slice(8, 4)),
-            BitConverter.ToDouble(buffer.Slice(16, 8)));
-        return magic == RequestMagic;
+            BitConverter.ToDouble(buffer.Slice(16, 8)),
+            BitConverter.ToUInt32(buffer.Slice(24, 4)),
+            BitConverter.ToUInt32(buffer.Slice(28, 4)),
+            [BitConverter.ToDouble(buffer.Slice(32, 8)), BitConverter.ToDouble(buffer.Slice(40, 8)),
+             BitConverter.ToDouble(buffer.Slice(48, 8))]);
+        return magic == RequestMagic && BitConverter.ToUInt32(buffer.Slice(12, 4)) == 0 &&
+            request.NameLength is > 0 and <= 1024 && request.Flags <= 1 && double.IsFinite(request.Time) &&
+            (request.Flags == 0 || request.Seed.All(double.IsFinite));
     }
 
     public static void WriteHeader(Stream stream, Status status, uint type, int vertexCount, int triangleCount, Bounds bounds)
